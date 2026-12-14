@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; media-src blob: mediastream:; img-src 'self' data:; connect-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tell</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="sim-banner" class="sim-banner" hidden>
+    SIMULATED SIGNALS (developer mode). No camera is being read. Keys: 1 pulse jump · 2 blink burst · 3 hold breath · 4 smile · 5 leave frame
+  </div>
+
+  <!-- ===================== Consent ===================== -->
+  <section id="consent" class="consent" data-screen>
+    <div class="consent-card">
+      <div class="brand big">TELL<span class="suit">♠</span></div>
+      <p class="tagline">A bluffing game. The bot reads your poker face through your webcam.</p>
+
+      <div class="consent-grid">
+        <div>
+          <h3>What it reads</h3>
+          <p>Your pulse rate, breathing movement and blinks. At level 3, also a flash of a smile or surprise. Nothing else.</p>
+        </div>
+        <div>
+          <h3>Where it goes</h3>
+          <p>Video is processed on this computer by the Presage SmartSpectra SDK. It is never saved or uploaded. The readings stay in memory for the hand replay and are wiped when you quit.</p>
+        </div>
+        <div>
+          <h3>Network</h3>
+          <p>The SDK checks your Presage API key online. SDK telemetry is turned off. No AI service is used.</p>
+        </div>
+        <div>
+          <h3>What it isn't</h3>
+          <p>It's a game. It doesn't detect lies, and it says nothing about your health. The bot looks for tells: changes from your own calm baseline.</p>
+        </div>
+      </div>
+
+      <div class="consent-actions">
+        <button id="btn-consent-camera" class="btn primary" type="button">Turn on camera and play <kbd>Enter</kbd></button>
+        <button id="btn-consent-none" class="btn ghost" type="button">Play without camera <kbd>N</kbd></button>
+      </div>
+      <p class="fineprint">The camera turns on only after you choose. You'll see yourself the whole time it's on. <b>Quit &amp; clear</b> stops it and wipes the data.</p>
+    </div>
+  </section>
+
+  <!-- ===================== Game ===================== -->
+  <section id="game" class="game" data-screen hidden>
+    <header class="topbar">
+      <div class="brand">TELL<span class="suit">♠</span></div>
+      <div class="level-label" id="level-label">Getting ready</div>
+      <div class="scoreboard">
+        <div class="score"><span class="score-label">Chips</span><span class="score-value" id="chips">0</span><span class="score-goal" id="goal">/ 18</span></div>
+        <div class="score"><span class="score-label">Hand</span><span class="score-value" id="hand-no">–</span><span class="score-goal" id="hand-of">of 8</span></div>
+      </div>
+      <button id="btn-quit" class="btn small ghost" type="button" title="Stops the camera and wipes all readings">Quit &amp; clear <kbd>Esc</kbd></button>
+    </header>
+
+    <main class="table">
+      <!-- Bot -->
+      <aside class="bot-panel">
+        <div class="bot" id="bot" data-mood="idle" data-level="1">
+          <div class="bot-face">
+            <div class="eye"><div class="pupil"></div></div>
+            <div class="eye"><div class="pupil"></div></div>
+          </div>
+          <div class="bot-scan"></div>
+        </div>
+        <div class="bot-name" id="bot-name">The Dealer</div>
+        <div class="speech" id="speech">Let's see what calm looks like on you.</div>
+        <div class="watching" id="watching"></div>
+      </aside>
+
+      <!-- Stage: one panel visible at a time -->
+      <section class="stage" id="stage">
+
+        <div class="panel" data-panel="connecting">
+          <h2 class="panel-title">Starting the camera…</h2>
+          <p class="panel-sub" id="connecting-detail">SmartSpectra is warming up.</p>
+          <div class="spinner"></div>
+        </div>
+
+        <div class="panel" data-panel="failed">
+          <h2 class="panel-title">The camera didn't start</h2>
+          <p class="panel-sub" id="failed-detail"></p>
+          <p class="panel-sub">You can still play: without the camera, the bot just guesses.</p>
+          <div class="row">
+            <button class="btn primary" id="btn-failed-none" type="button">Play without camera <kbd>N</kbd></button>
+            <button class="btn ghost" id="btn-failed-retry" type="button">Try again <kbd>R</kbd></button>
+          </div>
+        </div>
+
+        <div class="panel calibrate" data-panel="calibrate">
+          <div class="cal-left">
+            <div class="ring-wrap">
+              <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+                <circle class="ring-fg" id="cal-ring" cx="60" cy="60" r="52"></circle>
+              </svg>
+              <div class="ring-text"><span id="cal-count">20</span><small id="cal-unit">sec</small></div>
+            </div>
+            <h2 class="panel-title" id="cal-title">Getting a lock on you</h2>
+            <p class="panel-sub" id="cal-sub">Sit comfortably, face the camera, keep your shoulders in view.</p>
+            <ul class="checklist" id="cal-checklist"></ul>
+          </div>
+          <div class="cal-right rules">
+            <h3>How to play</h3>
+            <ol>
+              <li>You get one card, <b>1 to 10</b>. <b>6–10 is HIGH</b>, 1–5 is LOW.</li>
+              <li>Say <b>HIGH</b> <kbd>H</kbd> or <b>LOW</b> <kbd>L</kbd>. You can lie.</li>
+              <li>The bot watches you for 5 seconds, then believes you or calls.</li>
+            </ol>
+            <table class="paytable">
+              <thead><tr><th></th><th>Believed</th><th>Called, honest</th><th>Called, lying</th></tr></thead>
+              <tbody>
+                <tr><th>HIGH</th><td>+3</td><td>+4</td><td class="neg">−3</td></tr>
+                <tr><th>LOW</th><td>+1</td><td>+2</td><td class="neg">−3</td></tr>
+              </tbody>
+            </table>
+            <p class="rules-note">Honesty alone can't hit the goal. To win, bluff HIGH on a low card and keep a straight face.</p>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="baseline-done">
+          <h2 class="panel-title">Got it. This is calm you:</h2>
+          <div class="baseline-stats" id="baseline-stats"></div>
+          <p class="panel-sub" id="baseline-note"></p>
+          <button class="btn primary" id="btn-baseline-go" type="button">Meet the first opponent <kbd>Space</kbd></button>
+        </div>
+
+        <div class="panel" data-panel="level-intro">
+          <div class="level-tag" id="intro-tag">Level 1</div>
+          <h2 class="panel-title big" id="intro-name">The Rookie</h2>
+          <p class="panel-sub" id="intro-blurb"></p>
+          <div class="intro-facts">
+            <div><span class="fact-label">Goal</span><span class="fact-value" id="intro-goal">18 chips in 8 hands</span></div>
+            <div><span class="fact-label">Watches</span><span class="fact-value" id="intro-watch">pulse, blinks, breath</span></div>
+          </div>
+          <p class="rules-note" id="intro-note">Telling the truth every hand tops out at 16. You'll need to bluff.</p>
+          <button class="btn primary" id="btn-intro-go" type="button">Deal <kbd>Space</kbd></button>
+        </div>
+
+        <div class="panel" data-panel="resettle">
+          <div class="ring-wrap small">
+            <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+              <circle class="ring-fg" id="resettle-ring" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <div class="ring-text"><span id="resettle-count">8</span><small>sec</small></div>
+          </div>
+          <h2 class="panel-title">Shake it off</h2>
+          <p class="panel-sub">Sit still for a few seconds so the next opponent starts from a fresh read of calm you.</p>
+        </div>
+
+        <div class="panel hand" data-panel="hand">
+          <div class="card-area">
+            <div class="card" id="card" data-suit="♠">
+              <div class="card-corner tl"><span class="card-num-sm"></span><span class="card-suit-sm"></span></div>
+              <div class="card-center"><span class="card-num"></span></div>
+              <div class="card-corner br"><span class="card-num-sm"></span><span class="card-suit-sm"></span></div>
+              <div class="card-band" id="card-band">LOW</div>
+            </div>
+            <div class="claim" id="claim" hidden></div>
+          </div>
+
+          <div class="hand-controls" id="hand-controls">
+            <button class="btn claim-btn high" id="btn-high" type="button">
+              <span class="claim-word">HIGH</span><span class="claim-hint">+3 if believed</span><kbd>H</kbd>
+            </button>
+            <button class="btn claim-btn low" id="btn-low" type="button">
+              <span class="claim-word">LOW</span><span class="claim-hint">+1 if believed</span><kbd>L</kbd>
+            </button>
+          </div>
+
+          <div class="reading" id="reading" hidden>
+            <div class="read-bar"><div class="read-fill" id="read-fill"></div></div>
+            <div class="read-label" id="read-label">Hold still. Look at me.</div>
+          </div>
+        </div>
+
+        <div class="panel reveal" data-panel="reveal">
+          <div class="reveal-head">
+            <div class="mini-card" id="reveal-card"></div>
+            <div class="reveal-text">
+              <div class="reveal-title" id="reveal-title">Bluff got through</div>
+              <div class="reveal-sub" id="reveal-sub"></div>
+            </div>
+            <div class="reveal-delta" id="reveal-delta">+3</div>
+          </div>
+          <div class="replay-wrap">
+            <div class="replay-title">Tell replay <span class="replay-hint">what the bot saw, from the deal to the end of its read</span></div>
+            <canvas id="replay" class="replay"></canvas>
+          </div>
+          <ul class="tell-list" id="tell-list"></ul>
+          <div class="row end">
+            <button class="btn primary" id="btn-next" type="button">Next hand <kbd>Space</kbd></button>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="level-end">
+          <div class="level-tag" id="end-tag">Level 1 cleared</div>
+          <h2 class="panel-title big" id="end-title">You beat The Rookie</h2>
+          <div class="end-stats" id="end-stats"></div>
+          <p class="panel-sub" id="end-note"></p>
+          <div class="row">
+            <button class="btn primary" id="btn-end-next" type="button">Next opponent <kbd>Space</kbd></button>
+            <button class="btn ghost" id="btn-end-retry" type="button">Replay this level <kbd>R</kbd></button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- You -->
+      <aside class="you-panel">
+        <div class="preview" id="preview-box">
+          <video id="preview" autoplay playsinline muted></video>
+          <div class="preview-placeholder" id="preview-placeholder">Camera off</div>
+          <div class="cam-dot" id="cam-dot" hidden>● camera on</div>
+        </div>
+        <div class="hint" id="hint">The camera is off.</div>
+        <div class="pills" id="pills">
+          <div class="pill" data-ch="pulse"><span class="pill-name">Pulse</span><span class="pill-val">off</span></div>
+          <div class="pill" data-ch="blink"><span class="pill-name">Blinks</span><span class="pill-val">off</span></div>
+          <div class="pill" data-ch="breath"><span class="pill-name">Breath</span><span class="pill-val">off</span></div>
+          <div class="pill" data-ch="face"><span class="pill-name">Face</span><span class="pill-val">off</span></div>
+        </div>
+        <div class="mode-note" id="mode-note"></div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>A game, not a lie detector or a health tool.</span>
+      <span id="footer-privacy">Video never leaves this computer · nothing saved · SDK telemetry off</span>
+    </footer>
+  </section>
+
+  <script src="./dist/app.js"></script>
+</body>
+</html>

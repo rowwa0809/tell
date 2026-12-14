@@ -1,0 +1,23 @@
+{
+  "name": "tell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A bluffing game where a bot reads your tells from your webcam. Built on the Presage SmartSpectra SDK.",
+  "main": "main.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "sim": "npm run build && cross-env TELL_SIM=1 electron .",
+    "test": "node --test test/unit/*.test.mjs",
+    "test:e2e": "npm run build && node test/e2e/run.mjs"
+  },
+  "dependencies": {
+    "@smartspectra/node-sdk": "3.5.0"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "electron": "43.8.1",
+    "esbuild": "^0.25.0"
+  },
+  "license": "MIT"
+}
