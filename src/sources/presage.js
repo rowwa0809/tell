@@ -29,9 +29,9 @@ const RETRY_CODES = new Set([SmartSpectraErrorCode.kMetricNotAuthorized, SmartSp
 // SDK marks them "retryable" (retryable means the player can try again).
 const SESSION_ENDING = new Set([2, 3, 4, 5, 6, 7, 8, 13]);
 const FATAL_MESSAGES = {
-  [SmartSpectraErrorCode.kAuthenticationFailed]: 'The Presage API key was rejected. Check PRESAGE_API_KEY.',
+  [SmartSpectraErrorCode.kAuthenticationFailed]: 'Presage rejected this API key. Copy it again from your Presage dashboard and paste it below.',
   [SmartSpectraErrorCode.kCreditExhausted]: 'Your Presage account is out of credits for now.',
-  [SmartSpectraErrorCode.kNetworkError]: 'SmartSpectra couldn\'t reach Presage to check the API key.',
+  [SmartSpectraErrorCode.kNetworkError]: 'SmartSpectra couldn\'t reach Presage to check the API key. Check your internet connection and turn off any VPN.',
   [SmartSpectraErrorCode.kServerError]: 'Presage\'s server returned an error.',
   [SmartSpectraErrorCode.kInputUnavailable]: 'The camera isn\'t available. Is another app using it?',
   [SmartSpectraErrorCode.kProcessingFailed]: 'SmartSpectra stopped processing.',
@@ -70,7 +70,7 @@ export class PresageSource {
       return { ok: false, message: 'The SmartSpectra bridge is missing (run Tell with npm start).' };
     }
     if (!this.apiKey) {
-      return { ok: false, message: 'No Presage API key. Put PRESAGE_API_KEY in a .env file (see README).' };
+      return { ok: false, needsKey: true, message: 'The game needs your Presage API key. Paste it below. You only have to do this once.' };
     }
     for (let i = this.startRung; i < LADDER.length; i++) {
       const rung = LADDER[i];

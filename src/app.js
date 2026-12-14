@@ -107,6 +107,7 @@ function bindUi() {
   $('btn-consent-none').onclick = () => startNoCamera();
   $('btn-failed-none').onclick = () => startNoCamera();
   $('btn-failed-retry').onclick = () => startCamera();
+  $('key-form').onsubmit = (e) => { e.preventDefault(); saveKeyAndRetry(); };
   S.handlingError = false;
   $('btn-baseline-go').onclick = () => goToLevel(firstLevel(), { resettle: false });
   $('btn-intro-go').onclick = () => dealHand();
@@ -124,6 +125,7 @@ function bindUi() {
 
 function onKey(e) {
   if (e.repeat) return;
+  if (e.target && e.target.tagName === 'INPUT') return; // typing in the key box
   const k = e.key.toLowerCase();
   const go = k === ' ' || k === 'enter';
   if (k === 'escape') {
@@ -258,8 +260,38 @@ function showFailed(message) {
   stopSource();
   S.phase = 'failed';
   $('failed-detail').textContent = message;
+  $('hint').textContent = 'Camera off.';
+  $('hint').className = 'hint';
+  // Offer the key box in the desktop app whenever the key could be the problem.
+  const canSaveKey = !!window.tellHost?.setApiKey && !S.config.sim && S.config.sdkAvailable;
+  const keyProblem = !S.config.apiKey || /API key|Presage/i.test(message);
+  const showKey = canSaveKey && keyProblem;
+  $('key-form').hidden = !showKey;
+  $('btn-failed-none').classList.toggle('quiet', showKey);
+  $('key-status').className = 'key-status';
+  $('key-status').textContent = S.config.apiKey
+    ? `The key in use ends in …${S.config.apiKey.slice(-4)}. Paste a new one to replace it.`
+    : 'No key saved yet.';
   showPanel('failed');
+  if (showKey) $('key-input').focus();
   say('I can\'t see you. We can still play, but I\'ll be guessing.', 'guess');
+}
+
+async function saveKeyAndRetry() {
+  const input = $('key-input');
+  const status = $('key-status');
+  const res = await window.tellHost.setApiKey(input.value);
+  if (!res.ok) {
+    status.className = 'key-status err';
+    status.textContent = res.message;
+    input.focus();
+    return;
+  }
+  S.config.apiKey = res.apiKey;
+  input.value = '';
+  status.className = 'key-status';
+  status.textContent = 'Saved. Starting the camera…';
+  startCamera();
 }
 
 async function stopSource() {

@@ -11,5 +11,6 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('tellHost', {
   getConfig: () => ipcRenderer.invoke('tell:config'),
+  setApiKey: (key) => ipcRenderer.invoke('tell:set-key', String(key || '')),
   quit: () => ipcRenderer.send('tell:quit'),
 });

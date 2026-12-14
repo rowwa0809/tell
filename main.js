@@ -5,9 +5,9 @@
 
 'use strict';
 
-const fs = require('fs');
 const path = require('path');
 const { app, BrowserWindow, ipcMain, session } = require('electron');
+const { cleanKey, parseEnvFile, saveKey } = require('./keyfile');
 
 // Packaged builds ship the native runtime as an extra resource (see the
 // quickstart). Point the binding at it before it loads.
@@ -38,16 +38,20 @@ if (!SIM) {
 }
 
 // API key: PRESAGE_API_KEY from the environment, or from a .env file next to
-// this script. The key never leaves this machine except to Presage's own
+// this script (the game can also save one there when you paste the key into
+// it). The key never leaves this machine except to Presage's own
 // authentication service, which the SDK talks to.
+function keyFile() {
+  if (process.env.TELL_ENV_FILE) return process.env.TELL_ENV_FILE; // tests
+  return app.isPackaged ? path.join(app.getPath('userData'), '.env') : path.join(__dirname, '.env');
+}
+
 function readApiKey() {
-  if (process.env.PRESAGE_API_KEY) return process.env.PRESAGE_API_KEY.trim();
-  for (const dir of [__dirname, process.cwd()]) {
-    try {
-      const text = fs.readFileSync(path.join(dir, '.env'), 'utf8');
-      const m = text.match(/^\s*PRESAGE_API_KEY\s*=\s*["']?([^"'\r\n]+)["']?\s*$/m);
-      if (m) return m[1].trim();
-    } catch { /* no .env here */ }
+  if (process.env.PRESAGE_API_KEY) return cleanKey(process.env.PRESAGE_API_KEY);
+  const files = [keyFile(), path.join(__dirname, '.env'), path.join(process.cwd(), '.env')];
+  for (const file of files) {
+    const k = parseEnvFile(file);
+    if (k) return k;
   }
   return '';
 }
@@ -90,6 +94,21 @@ ipcMain.handle('tell:config', () => ({
   platform: process.platform,
   version: app.getVersion(),
 }));
+
+// Save a key pasted into the game window.
+ipcMain.handle('tell:set-key', (_event, input) => {
+  const key = cleanKey(input);
+  if (!key) {
+    return { ok: false, message: 'That doesn\'t look like an API key. Copy it again from your Presage dashboard.' };
+  }
+  try {
+    saveKey(keyFile(), key);
+  } catch (err) {
+    return { ok: false, message: `Couldn't save the key: ${err.message}` };
+  }
+  process.env.PRESAGE_API_KEY = key; // use it right away
+  return { ok: true, apiKey: key };
+});
 
 ipcMain.on('tell:quit', () => app.quit());
 

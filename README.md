@@ -64,17 +64,17 @@ npm install
 `npm install` is large (a few hundred MB), because the SDK ships its native runtime for
 every platform. Only the one for your machine is loaded.
 
-Put your key in a file called `.env` in the project folder (it's git-ignored):
-
-```bash
-echo "PRESAGE_API_KEY=your-key-here" > .env
-```
-
-Then start the game:
+Start the game:
 
 ```bash
 npm start
 ```
+
+The first time, click **Turn on camera and play**. The game asks for your Presage API
+key: paste it into the box and click **Save and try again**. It's saved in a `.env`
+file in the project folder, which is git-ignored, so you only do this once. You can
+also create that file yourself with one line, `PRESAGE_API_KEY=your-key-here` (see
+`.env.example`), or set the `PRESAGE_API_KEY` environment variable.
 
 If you launch from a VS Code terminal and the app exits at once, VS Code has set
 `ELECTRON_RUN_AS_NODE`. Run `env -u ELECTRON_RUN_AS_NODE npm start` instead, or use a
@@ -199,6 +199,7 @@ TELL, CALM or NO READ.
 
 ```
 main.js              Electron main process: window, camera permission, API key, SDK IPC
+keyfile.js           reading and saving the API key in .env
 preload.js           SmartSpectra's preload bridge + a tiny config bridge (bundled)
 index.html           the one screen
 styles.css           one color scheme

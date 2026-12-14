@@ -223,6 +223,20 @@ kbd {
 .paytable td.neg { color: var(--red); }
 .rules .rules-note { margin: 0; }
 
+/* API key box on the "camera didn't start" panel */
+.failed-detail { color: var(--ink); font-size: 20px; }
+.key-form { width: min(620px, 100%); text-align: left; background: rgba(5, 12, 9, 0.55); border: 1px solid var(--gold); border-radius: var(--radius); padding: 16px 18px; margin: 6px 0; }
+.key-form label { display: block; font-weight: 700; color: var(--gold); margin-bottom: 8px; }
+.key-row { display: flex; gap: 10px; }
+.key-row input {
+  flex: 1; min-width: 0; font: inherit; font-size: 18px; color: var(--ink); background: #070b09;
+  border: 1px solid var(--line); border-radius: 10px; padding: 0.6em 0.8em; user-select: text;
+}
+.key-row input:focus { outline: 3px solid var(--teal); outline-offset: 1px; }
+.key-status { margin: 8px 0 0; font-size: 15px; color: var(--muted); min-height: 1.3em; }
+.key-status.err { color: var(--red); }
+.btn.primary.quiet { background: transparent; color: var(--ink); border-color: var(--line); }
+
 /* baseline done */
 .baseline-stats { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
 .stat { background: rgba(5, 12, 9, 0.55); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 20px; min-width: 150px; }

@@ -6,6 +6,8 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require('playwright');
@@ -18,7 +20,7 @@ async function launch(env) {
     executablePath: electronBin,
     args: ['--no-sandbox', root],
     cwd: root,
-    env: { ...process.env, PRESAGE_API_KEY: '', ...env },
+    env: { ...process.env, PRESAGE_API_KEY: '', TELL_ENV_FILE: path.join(os.tmpdir(), 'tell-e2e-none.env'), ...env },
   });
   const page = await app.firstWindow();
   const logs = [];
@@ -62,14 +64,33 @@ await check('simulator runs inside Electron', { TELL_SIM: '1' }, async ({ page }
   assert.equal(await page.isVisible('#sim-banner'), true, 'simulated banner shown');
 });
 
-await check('real SDK loads; missing API key falls back with a clear message', {}, async ({ page }) => {
+const keyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tell-e2e-key-'));
+const keyFile = path.join(keyDir, '.env');
+
+await check('real SDK loads; with no key the game asks for one and saves it', { TELL_ENV_FILE: keyFile, TELL_FAKE_CAMERA: '1' }, async ({ page }) => {
   const cfg = await page.evaluate(() => window.tellHost.getConfig());
   assert.equal(cfg.sdkAvailable, true, `SDK loaded (${cfg.sdkLoadError || ''})`);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__tell.panel === 'failed', null, { timeout: 15000 });
   assert.match(await page.textContent('#failed-detail'), /API key/);
-  await page.keyboard.press('n');
-  await page.waitForFunction(() => window.__tell.panel === 'level-intro');
+  assert.equal(await page.isVisible('#key-form'), true, 'key box shown');
+  if (shotsDir) { await page.waitForTimeout(400); await page.screenshot({ path: path.join(shotsDir, 'electron-key-box.png') }); }
+
+  // Typing "n" or "r" in the box must not trigger the panel's shortcuts.
+  await page.fill('#key-input', 'nr');
+  await page.press('#key-input', 'Enter');
+  await page.waitForFunction(() => document.getElementById('key-status').classList.contains('err'));
+  assert.equal(await page.evaluate(() => window.__tell.panel), 'failed');
+
+  await page.fill('#key-input', 'PRESAGE_API_KEY=test-key-123456');
+  await page.click('#btn-key-save');
+  await page.waitForFunction(() => window.__tell.phase !== 'failed', null, { timeout: 10000 });
+  assert.equal(fs.readFileSync(keyFile, 'utf8'), 'PRESAGE_API_KEY=test-key-123456\n');
+  const cfg2 = await page.evaluate(() => window.tellHost.getConfig());
+  assert.equal(cfg2.apiKey, 'test-key-123456');
+  // The fake key can't authenticate here, so it lands back on the key box.
+  await page.waitForFunction(() => window.__tell.panel === 'failed', null, { timeout: 90000 });
+  assert.match(await page.textContent('#key-status'), /…3456/);
 });
 
 await check('real SDK with a fake camera and a bogus key fails safely', { PRESAGE_API_KEY: 'not-a-real-key', TELL_FAKE_CAMERA: '1' }, async ({ page }) => {
@@ -81,7 +102,7 @@ await check('real SDK with a fake camera and a bogus key fails safely', { PRESAG
   console.log(`     SDK said: "${detail}"`);
   assert.match(detail, /API key|Presage/);
   if (shotsDir) await page.screenshot({ path: path.join(shotsDir, 'electron-bogus-key.png') });
-  await page.keyboard.press('n');
+  await page.click('#btn-failed-none'); // the key box has focus, so keys type into it
   await page.waitForFunction(() => window.__tell.panel === 'level-intro');
 });
 

@@ -84,8 +84,17 @@
 
         <div class="panel" data-panel="failed">
           <h2 class="panel-title">The camera didn't start</h2>
-          <p class="panel-sub" id="failed-detail"></p>
-          <p class="panel-sub">You can still play: without the camera, the bot just guesses.</p>
+          <p class="panel-sub failed-detail" id="failed-detail"></p>
+          <form class="key-form" id="key-form" hidden>
+            <label for="key-input">Your Presage API key</label>
+            <div class="key-row">
+              <input id="key-input" type="password" autocomplete="off" spellcheck="false"
+                     placeholder="Paste it here (Ctrl+V)">
+              <button class="btn primary" id="btn-key-save" type="submit">Save and try again</button>
+            </div>
+            <p class="key-status" id="key-status"></p>
+          </form>
+          <p class="panel-sub">You can still play without the camera. The bot just guesses.</p>
           <div class="row">
             <button class="btn primary" id="btn-failed-none" type="button">Play without camera <kbd>N</kbd></button>
             <button class="btn ghost" id="btn-failed-retry" type="button">Try again <kbd>R</kbd></button>
